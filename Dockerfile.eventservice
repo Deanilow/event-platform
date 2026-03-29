@@ -1,0 +1,29 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY src/Shared/Shared.csproj                           Shared/
+COPY src/EventService/EventService.csproj               EventService/
+RUN dotnet restore EventService/EventService.csproj
+
+COPY src/Shared/                                        Shared/
+COPY src/EventService/                                  EventService/
+
+WORKDIR /src/EventService
+RUN rm -rf /src/EventService/bin /src/EventService/obj /src/Shared/bin /src/Shared/obj
+RUN dotnet restore EventService.csproj
+RUN dotnet publish -c Release -o /app/publish --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl procps \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=build /app/publish .
+
+EXPOSE 8080
+ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_ENVIRONMENT=Development
+
+ENTRYPOINT ["dotnet", "EventService.dll"]

@@ -1,0 +1,27 @@
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY src/Shared/Shared.csproj                                       Shared/
+COPY src/NotificationService/NotificationService.csproj             NotificationService/
+RUN dotnet restore NotificationService/NotificationService.csproj
+
+COPY src/Shared/                                                    Shared/
+COPY src/NotificationService/                                       NotificationService/
+
+WORKDIR /src/NotificationService
+RUN rm -rf /src/NotificationService/bin /src/NotificationService/obj /src/Shared/bin /src/Shared/obj
+RUN dotnet restore NotificationService.csproj
+RUN dotnet publish -c Release -o /app/publish --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends procps \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=build /app/publish .
+
+ENV DOTNET_ENVIRONMENT=Development
+
+ENTRYPOINT ["dotnet", "NotificationService.dll"]

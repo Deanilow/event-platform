@@ -1,0 +1,41 @@
+# IDE y herramientas
+.vs/
+.vscode/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+event-platform.slnLaunch.user
+
+# .NET
+**/bin/
+**/obj/
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+# Node / Frontend
+**/node_modules/
+**/dist/
+**/.next/
+**/.nuxt/
+*.tsbuildinfo
+
+# Docker / artefactos locales
+.docker/
+publish-*/
+*.zip
+
+# Logs
+*.log
+logs/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Certificados y secretos sensibles
+*.pfx
+*.p12
