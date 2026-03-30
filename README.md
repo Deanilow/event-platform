@@ -36,6 +36,42 @@ Ya esta implementado y validado:
 - Frontend: `https://dym0z0ec1m2fd.cloudfront.net`
 - Backend: `https://rtkbmkl3xc56ki4ith4ortqxpe0mayzc.lambda-url.us-east-1.on.aws/`
 
+## Integracion y despliegue continuo
+
+El repositorio usa dos workflows de GitHub Actions:
+
+- [`ci.yml`](/c:/DD/github/event-platform/.github/workflows/ci.yml)
+  - valida backend `.NET`
+  - compila frontend
+  - verifica las imagenes Docker
+- [`deploy.yml`](/c:/DD/github/event-platform/.github/workflows/deploy.yml)
+  - corre solo en `push` a `main`
+  - publica `EventService` en Lambda
+  - publica `NotificationService` en Lambda
+  - construye el frontend, sube `dist/` a S3 e invalida CloudFront
+
+### Secrets requeridos en GitHub
+
+Configurar en `Settings > Secrets and variables > Actions`:
+
+- `AWS_ACCESS_KEY_ID`
+- `AWS_SECRET_ACCESS_KEY`
+- `AWS_REGION`
+- `AWS_EVENTSERVICE_FUNCTION_NAME`
+- `AWS_NOTIFICATIONSERVICE_FUNCTION_NAME`
+- `AWS_S3_BUCKET_FRONTEND`
+- `AWS_CLOUDFRONT_DISTRIBUTION_ID`
+- `VITE_API_URL`
+- `VITE_DEMO_JWT`
+
+### Flujo recomendado
+
+1. abrir `pull request`
+2. dejar que `ci.yml` valide build y Docker
+3. hacer merge a `main`
+4. GitHub Actions ejecuta `deploy.yml`
+5. AWS actualiza Lambdas, S3 y CloudFront
+
 ## Estructura
 
 ```text

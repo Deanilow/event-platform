@@ -1,0 +1,129 @@
+name: Despliegue AWS
+
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: true
+
+jobs:
+  deploy-event-service:
+    name: Deploy EventService Lambda
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar credenciales AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publicar EventService
+        run: dotnet publish src/EventService/EventService.csproj -c Release -o ./publish-event-service
+
+      - name: Comprimir EventService
+        run: |
+          cd publish-event-service
+          zip -r ../event-service.zip .
+
+      - name: Actualizar codigo de EventService
+        run: |
+          aws lambda update-function-code \
+            --function-name "${{ secrets.AWS_EVENTSERVICE_FUNCTION_NAME }}" \
+            --zip-file fileb://event-service.zip
+
+      - name: Esperar actualizacion de EventService
+        run: aws lambda wait function-updated --function-name "${{ secrets.AWS_EVENTSERVICE_FUNCTION_NAME }}"
+
+  deploy-notification-service:
+    name: Deploy NotificationService Lambda
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar credenciales AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publicar NotificationService
+        run: dotnet publish src/NotificationService/NotificationService.csproj -c Release -o ./publish-notification-service
+
+      - name: Comprimir NotificationService
+        run: |
+          cd publish-notification-service
+          zip -r ../notification-service.zip .
+
+      - name: Actualizar codigo de NotificationService
+        run: |
+          aws lambda update-function-code \
+            --function-name "${{ secrets.AWS_NOTIFICATIONSERVICE_FUNCTION_NAME }}" \
+            --zip-file fileb://notification-service.zip
+
+      - name: Esperar actualizacion de NotificationService
+        run: aws lambda wait function-updated --function-name "${{ secrets.AWS_NOTIFICATIONSERVICE_FUNCTION_NAME }}"
+
+  deploy-frontend:
+    name: Deploy Frontend S3 + CloudFront
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: src/Frontend
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar credenciales AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: src/Frontend/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Build de frontend
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_DEMO_JWT: ${{ secrets.VITE_DEMO_JWT }}
+        run: npm run build
+
+      - name: Subir frontend a S3
+        run: aws s3 sync ./dist s3://${{ secrets.AWS_S3_BUCKET_FRONTEND }} --delete
+
+      - name: Invalidar CloudFront
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "${{ secrets.AWS_CLOUDFRONT_DISTRIBUTION_ID }}" \
+            --paths "/*"
