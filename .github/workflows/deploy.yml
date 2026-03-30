@@ -111,7 +111,7 @@ jobs:
           cache-dependency-path: src/Frontend/package-lock.json
 
       - name: Instalar dependencias
-        run: npm ci
+        run: npm install
 
       - name: Build de frontend
         env:

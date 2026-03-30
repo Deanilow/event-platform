@@ -36,7 +36,7 @@ jobs:
         id: tests
         shell: bash
         run: |
-          if find . -name "*Tests.csproj" -o -name "*.Tests.csproj" | grep -q .; then
+          if find . \( -name "*Tests.csproj" -o -name "*.Tests.csproj" \) | grep -q .; then
             echo "has_tests=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_tests=false" >> "$GITHUB_OUTPUT"
@@ -44,7 +44,12 @@ jobs:
 
       - name: Ejecutar pruebas
         if: steps.tests.outputs.has_tests == 'true'
-        run: dotnet test event-platform.sln -c Release --no-build
+        shell: bash
+        run: |
+          find . \( -name "*Tests.csproj" -o -name "*.Tests.csproj" \) -print0 | while IFS= read -r -d '' project; do
+            echo "Ejecutando pruebas en $project"
+            dotnet test "$project" -c Release
+          done
 
   frontend:
     name: Frontend React
@@ -66,7 +71,10 @@ jobs:
           cache-dependency-path: src/Frontend/package-lock.json
 
       - name: Instalar dependencias
-        run: npm ci
+        run: npm install
+
+      - name: Ejecutar pruebas de frontend
+        run: npm run test
 
       - name: Compilar frontend
         run: npm run build
