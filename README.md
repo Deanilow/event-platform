@@ -31,11 +31,6 @@ Ya esta implementado y validado:
 - `EventService` publicado en `AWS Lambda`
 - `NotificationService` preparado y desplegado como Lambda con trigger `SQS`
 
-## URLs publicas
-
-- Frontend: `https://dym0z0ec1m2fd.cloudfront.net`
-- Backend: `https://rtkbmkl3xc56ki4ith4ortqxpe0mayzc.lambda-url.us-east-1.on.aws/`
-
 ## Estructura
 
 ```text
